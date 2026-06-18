@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Impact — Rufat Asgarov · GenManager migration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2FA;
+    --bg-2:#FFFFFF;
+    --panel:#FFFFFF;
+    --panel-2:#F6F8FD;
+    --ink:#16203A;
+    --ink-2:#43506C;
+    --mute:#7C879B;
+    --line:rgba(40,60,110,.14);
+    --line-2:rgba(40,60,110,.07);
+    --indigo:#5B66E0;
+    --indigo-d:#4751D4;
+    --cyan:#0E96B5;
+    --cyan-d:#0B7E99;
+    --mint:#0E9E6E;
+    --grid:rgba(91,102,224,.10);
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    --disp:"Sora","Segoe UI",system-ui,sans-serif;
+    --sans:"Inter","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.62;
+    background:
+      radial-gradient(900px 520px at 84% -8%,rgba(91,102,224,.16),transparent 60%),
+      radial-gradient(720px 520px at 4% 6%,rgba(14,150,181,.12),transparent 55%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+  a{color:inherit}
+
+  /* blueprint grid overlay accent */
+  .grid-tag{
+    font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--cyan-d);display:flex;align-items:center;gap:14px;margin:0 0 18px;
+  }
+  .grid-tag::before{content:"";width:34px;height:1px;background:linear-gradient(90deg,var(--cyan-d),transparent)}
+  .grid-tag::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* ============ MASTHEAD ============ */
+  .mast{padding:60px 0 34px;position:relative}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--indigo);margin:0 0 20px}
+  .title{
+    font-family:var(--disp);font-weight:800;font-size:clamp(32px,5.6vw,56px);line-height:1.02;
+    letter-spacing:-.025em;margin:0 0 22px;max-width:17ch;
+  }
+  .title span{background:linear-gradient(100deg,var(--indigo),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:18px;line-height:1.6;color:var(--ink-2);max-width:64ch;margin:0}
+  .meta{margin-top:30px;display:flex;flex-wrap:wrap;gap:0;font-family:var(--mono);font-size:12px;border-top:1px solid var(--line)}
+  .meta div{padding:15px 26px 0 0;margin-right:26px;border-right:1px solid var(--line)}
+  .meta div:last-child{border-right:none}
+  .meta b{display:block;color:var(--mute);font-weight:500;letter-spacing:.08em;font-size:10.5px;text-transform:uppercase;margin-bottom:4px}
+  .meta s{text-decoration:none;color:var(--ink);font-weight:600}
+
+  /* ============ HERO — radial gauge ============ */
+  .hero{
+    margin-top:14px;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    box-shadow:0 26px 60px -34px rgba(40,60,110,.45);
+  }
+  .hero-in{display:grid;grid-template-columns:280px 1fr;gap:44px;padding:42px 44px;align-items:center}
+  .dial{position:relative;width:240px;height:240px;margin:0 auto}
+  .dial .ring{
+    width:100%;height:100%;border-radius:50%;
+    background:
+      conic-gradient(from 180deg, var(--indigo) 0deg, var(--cyan) 180deg, rgba(40,60,110,.10) 180deg 360deg);
+    -webkit-mask:radial-gradient(closest-side, transparent 70%, #000 71%);
+    mask:radial-gradient(closest-side, transparent 70%, #000 71%);
+  }
+  .dial .ticks{position:absolute;inset:0;border-radius:50%;
+    background:repeating-conic-gradient(from 180deg, transparent 0 8deg, var(--panel) 8deg 8.6deg);
+    -webkit-mask:radial-gradient(closest-side, transparent 70%, #000 71%);
+    mask:radial-gradient(closest-side, transparent 70%, #000 71%);opacity:.85}
+  .dial .core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .dial .num{font-family:var(--disp);font-weight:800;font-size:62px;line-height:.9;letter-spacing:-.03em;color:var(--ink)}
+  .dial .num i{font-style:normal;font-size:30px;background:linear-gradient(100deg,var(--indigo),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .dial .cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+  .hero-txt .badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:linear-gradient(100deg,var(--cyan-d),var(--mint));padding:6px 13px;border-radius:999px;letter-spacing:.02em}
+  .hero-txt h2{font-family:var(--disp);font-weight:700;font-size:23px;letter-spacing:-.01em;margin:16px 0 10px}
+  .hero-txt p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.62;max-width:60ch}
+  .hero-txt p b{color:var(--ink);font-weight:600}
+  .scale-mini{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:18px;border-top:1px dashed var(--line);padding-top:10px}
+
+  section.band{padding:54px 0}
+  .lead{font-size:16px;color:var(--ink-2);max-width:66ch;margin:-4px 0 30px}
+  h2.sec{font-family:var(--disp);font-weight:700;font-size:24px;letter-spacing:-.015em;margin:0 0 6px}
+
+  /* ============ STAT STRIP ============ */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .stat{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:14px;padding:20px 20px 18px;position:relative;overflow:hidden}
+  .stat::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,var(--grid),transparent 70%)}
+  .stat .v{font-family:var(--disp);font-weight:700;font-size:32px;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+  .stat .v u{text-decoration:none;font-size:15px;color:var(--cyan-d)}
+  .stat .k{font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.4}
+
+  /* ============ MODULE BARS (signature visual) ============ */
+  .modwrap{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:16px;padding:30px 30px 24px}
+  .bars{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;align-items:end;height:240px;padding:0 4px;
+    background:repeating-linear-gradient(0deg,var(--line-2) 0 1px,transparent 1px 48px)}
+  .bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:10px}
+  .bar .col{width:100%;max-width:70px;border-radius:7px 7px 3px 3px;position:relative;
+    background:linear-gradient(180deg,var(--indigo),var(--indigo-d));
+    box-shadow:0 0 0 1px rgba(91,102,224,.35) inset, 0 12px 24px -12px rgba(91,102,224,.55);
+    animation:rise 1s cubic-bezier(.2,.7,.2,1) both}
+  .bar.alt .col{background:linear-gradient(180deg,var(--cyan),var(--cyan-d));box-shadow:0 0 0 1px rgba(14,150,181,.35) inset,0 12px 24px -12px rgba(14,150,181,.5)}
+  .bar .col .n{position:absolute;top:-26px;left:0;right:0;text-align:center;font-family:var(--mono);font-weight:700;font-size:15px;color:var(--ink)}
+  .bar:nth-child(1) .col{animation-delay:.05s}
+  .bar:nth-child(2) .col{animation-delay:.12s}
+  .bar:nth-child(3) .col{animation-delay:.19s}
+  .bar:nth-child(4) .col{animation-delay:.26s}
+  .bar:nth-child(5) .col{animation-delay:.33s}
+  .bar:nth-child(6) .col{animation-delay:.40s}
+  @keyframes rise{from{height:0;opacity:.3}}
+  .blabel{margin-top:14px;display:grid;grid-template-columns:repeat(6,1fr);gap:16px;padding:0 4px}
+  .blabel div{text-align:center}
+  .blabel .bn{font-family:var(--disp);font-weight:600;font-size:13px;color:var(--ink)}
+  .blabel .bk{font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:3px;letter-spacing:.02em}
+  .modfoot{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:20px;padding-top:14px;border-top:1px solid var(--line);letter-spacing:.02em}
+
+  /* ============ MODULE CARDS ============ */
+  .mcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+  .mcard{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:14px;padding:22px 24px;position:relative}
+  .mcard::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--indigo),var(--cyan))}
+  .mcard h3{font-family:var(--disp);font-weight:600;font-size:17px;margin:0 0 3px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mcard h3 .tag{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--cyan-d);background:rgba(14,150,181,.10);border:1px solid rgba(14,150,181,.28);padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .mcard .sub{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.03em;margin:0 0 12px}
+  .mcard ul{margin:0;padding-left:0;list-style:none}
+  .mcard li{position:relative;padding-left:18px;margin:7px 0;font-size:13.6px;color:var(--ink-2);line-height:1.5}
+  .mcard li::before{content:"▹";position:absolute;left:0;top:0;color:var(--indigo);font-size:12px}
+  .mcard li b{color:var(--ink);font-weight:600}
+
+  /* ============ CHANNEL ROWS ============ */
+  .chwrap{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:16px;padding:26px 30px 18px}
+  .chrow{display:grid;grid-template-columns:210px 1fr 56px;gap:18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line-2)}
+  .chrow:last-of-type{border-bottom:none}
+  .chrow .cn{font-family:var(--disp);font-weight:600;font-size:14.5px}
+  .chrow .cn small{display:block;font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--mute);letter-spacing:.02em;margin-top:2px}
+  .meter{position:relative;height:12px;border-radius:999px;background:rgba(40,60,110,.08);overflow:hidden}
+  .meter::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 25%,var(--line) 25% calc(25% + 1px))}
+  .meter i{position:absolute;left:0;top:0;bottom:0;width:var(--w);border-radius:999px;
+    background:linear-gradient(90deg,var(--indigo),var(--cyan));animation:grow 1.1s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes grow{from{width:0}}
+  .chrow .cv{font-family:var(--mono);font-weight:700;font-size:17px;color:var(--cyan-d);text-align:right}
+  .chaxis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--mute);margin:6px 0 0;padding-left:228px}
+  .chaxis span{flex:1;text-align:center}
+  .chaxis span:first-child{text-align:left}
+
+  /* ============ TABLE ============ */
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+  thead th{background:rgba(91,102,224,.10);color:var(--ink);text-align:left;padding:14px 16px;font-family:var(--mono);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  tbody td{padding:13px 16px;border-top:1px solid var(--line-2);vertical-align:top;color:var(--ink-2)}
+  td.before{color:var(--mute)}
+  td.gain{font-family:var(--mono);font-weight:700;color:var(--mint);white-space:nowrap}
+  tbody tr:hover td{background:rgba(91,102,224,.05)}
+
+  /* ============ PANELS ============ */
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:14px;padding:24px 26px}
+  .panel.moved{border-top:2px solid var(--cyan)}
+  .panel.held{border-top:2px solid var(--indigo)}
+  .panel h3{font-family:var(--disp);font-weight:600;font-size:16px;margin:0 0 14px}
+  .panel ul{margin:0;padding-left:0;list-style:none}
+  .panel li{position:relative;padding-left:22px;margin:11px 0;font-size:14px;color:var(--ink-2)}
+  .panel li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border-radius:2px;transform:rotate(45deg)}
+  .panel.moved li::before{background:var(--cyan)}
+  .panel.held li::before{background:var(--indigo)}
+  .panel li b{color:var(--ink);font-weight:600}
+
+  /* ============ METHOD ============ */
+  .method{border:1px solid var(--line);border-radius:16px;padding:32px 34px;
+    background:linear-gradient(180deg,rgba(91,102,224,.07),rgba(14,150,181,.05))}
+  .method p{margin:0 0 6px;font-size:15px;color:var(--ink-2)}
+  .method p b{color:var(--ink)}
+  .method ul{margin:14px 0 0;padding-left:0;list-style:none}
+  .method li{position:relative;padding-left:24px;margin:11px 0;font-size:14px;color:var(--ink-2)}
+  .method li::before{content:"//";position:absolute;left:0;font-family:var(--mono);color:var(--cyan-d);font-weight:700;font-size:12px}
+  .method li b{color:var(--ink);font-weight:600}
+
+  footer{padding:34px 0 72px;color:var(--mute);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-align:center;line-height:1.8}
+
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+  @media (max-width:820px){
+    .hero-in{grid-template-columns:1fr;gap:30px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .mcards,.panels{grid-template-columns:1fr}
+    .bars,.blabel{grid-template-columns:repeat(3,1fr);gap:10px}
+    .bars{height:200px}
+    .chrow{grid-template-columns:130px 1fr 48px;gap:10px}
+    .chaxis{padding-left:148px}
+    .meta div{border-right:none;padding-right:0}
+  }
+  @media (prefers-reduced-motion:reduce){.col,.meter i{animation:none}}
+  @media print{
+    body{background:#EEF2FA;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .col,.meter i{animation:none}
+    .mcard,.stat,.panel,table,.modwrap,.chwrap{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ MASTHEAD ============ -->
+<div class="wrap">
+  <header class="mast">
+    <p class="kicker">Engineering productivity · self-assessment</p>
+    <h1 class="title">Performance, <span>with and without</span> an AI coding agent.</h1>
+    <p class="lede">An evidence-backed reading of how an AI agent — wired into the terminal, the GenManager codebase, and the live legacy &amp; modern SQL Server databases — changed throughput across six workstreams: the NuclearLoadFollowing, CutSheet and DispatchMatch migrations, the legacy CutSheet WCF API, the OutageSubmit job, and the Shooju data loader. Every figure is calibrated against one baseline: the pre-AI pace.</p>
+    <div class="meta">
+      <div><b>Prepared by</b><s>Rufat Asgarov</s></div>
+      <div><b>Date</b><s>18 Jun 2026</s></div>
+      <div><b>Period</b><s>Aug 2025 – Jun 2026</s></div>
+      <div><b>Scope</b><s>6 workstreams · commit-based</s></div>
+    </div>
+  </header>
+</div>
+
+<!-- ============ HERO ============ -->
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-in">
+      <div class="dial">
+        <div class="ring"></div>
+        <div class="ticks"></div>
+        <div class="core">
+          <div class="num">≈2.5<i>×</i></div>
+          <div class="cap">overall reading</div>
+        </div>
+      </div>
+      <div class="hero-txt">
+        <span class="badge">▲ +150% hands-on throughput</span>
+        <h2>Rough estimate</h2>
+        <p>With the agent, hands-on engineering on these modules moves at roughly <b>2.5×–3×</b> the old pace. Counting work AI can't touch — VPN/DB access waits, approvals, deploy windows, sign-offs — all-in delivery still lands near <b>2×</b>. The lift is uneven: largest in legacy reverse-engineering and database migration, smallest where external gates set the tempo. As the team asked, this is a directional reading — a rough estimate, not a controlled trial.</p>
+        <div class="scale-mini"><span>1× before AI</span><span>2×</span><span>3×</span><span>4×</span><span>5× ceiling</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ STAT STRIP ============ -->
+  <section class="band">
+    <p class="grid-tag">What the reading is drawn from</p>
+    <h2 class="sec">The shipped work behind the number</h2>
+    <p class="lead">Pulled from git history (author-filtered) and the DB script tree — measured over the period, scoped to the six workstreams, not projected.</p>
+    <div class="stats">
+      <div class="stat"><div class="v">409</div><div class="k">Commits authored (Aug 2025 – Jun 2026)</div></div>
+      <div class="stat"><div class="v">6</div><div class="k">Workstreams owned: NFL · CutSheet · DM · CutSheetAPI · OutageSubmit · ShoojuLoader</div></div>
+      <div class="stat"><div class="v">100<u>+</u></div><div class="k">SQL migration / cutover / rollback scripts across NFL, CutSheet &amp; DM</div></div>
+      <div class="stat"><div class="v">v1.7</div><div class="k">Highest module version shipped (NFL), incremental &amp; rollback-safe</div></div>
+      <div class="stat"><div class="v">3.03<u>M</u></div><div class="k">Legacy CutSheetItemValue rows reconciled in cutover parity check</div></div>
+      <div class="stat"><div class="v">64</div><div class="k">Commits in the peak month (Apr 2026); sustained 35–64/mo</div></div>
+      <div class="stat"><div class="v">3</div><div class="k">Legacy systems reverse-engineered: Silverlight GenMgr, WCF CutSheet, OutageSubmit</div></div>
+      <div class="stat"><div class="v">5</div><div class="k">Dated TEST/PROD deployment packages assembled &amp; tracked</div></div>
+    </div>
+  </section>
+
+  <!-- ============ MODULE BARS ============ -->
+  <section class="band">
+    <p class="grid-tag">Commits by workstream</p>
+    <h2 class="sec">Where the work went</h2>
+    <p class="lead">Author-filtered commit counts (keyword-matched on commit messages across all branches). The same effort also produced the SQL scripts, deployment docs, and reverse-engineering notes behind each bar.</p>
+    <div class="modwrap">
+      <div class="bars">
+        <div class="bar"><div class="col" style="height:100%"><span class="n">68</span></div></div>
+        <div class="bar"><div class="col" style="height:64.7%"><span class="n">44</span></div></div>
+        <div class="bar"><div class="col" style="height:60.3%"><span class="n">41</span></div></div>
+        <div class="bar alt"><div class="col" style="height:32.4%"><span class="n">22</span></div></div>
+        <div class="bar alt"><div class="col" style="height:20.6%"><span class="n">14</span></div></div>
+        <div class="bar alt"><div class="col" style="height:8.8%"><span class="n">6</span></div></div>
+      </div>
+      <div class="blabel">
+        <div><div class="bn">CutSheet</div><div class="bk">DB migration</div></div>
+        <div><div class="bn">NFL</div><div class="bk">v1.0 → v1.7</div></div>
+        <div><div class="bn">DispatchMatch</div><div class="bk">AutoCalc + EFORd</div></div>
+        <div><div class="bn">ShoojuLoader</div><div class="bk">data loader svc</div></div>
+        <div><div class="bn">CutSheetAPI</div><div class="bk">legacy WCF</div></div>
+        <div><div class="bn">OutageSubmit</div><div class="bk">wind-outage job</div></div>
+      </div>
+      <p class="modfoot">Counts overlap where a single commit touched two modules (e.g. "NLF/CutSheet" PRs) · matched on authored commits · branches: all</p>
+    </div>
+  </section>
+
+  <!-- ============ MODULE CARDS ============ -->
+  <section class="band">
+    <p class="grid-tag">Workstream by workstream</p>
+    <h2 class="sec">What each one actually involved</h2>
+    <p class="lead">The concrete work behind each bar — drawn from the commit history on these six areas.</p>
+    <div class="mcards">
+
+      <div class="mcard">
+        <h3>NuclearLoadFollowing (NFL)<span class="tag">44 commits · 34 SQL</span></h3>
+        <p class="sub">Legacy → PowerOptix migration · shipped v1.0 → v1.7</p>
+        <ul>
+          <li>Drove the module through <b>seven rollback-safe versions</b>, each with paired forward/rollback scripts and a migration-history wrapper (added in v1.5).</li>
+          <li>Authored the <b>cutover script set</b> (truncate → bulk-copy → finalize) and reconciled it against legacy data, adding the missing FKs and indexes.</li>
+          <li>Fixed real post-cutover defects: the <b>iCap calculation</b>, AND-segment display ordering, and a unit-save parity bug surfacing only on cutover'd rows.</li>
+          <li>Kept the permission model (<code>SecUserMarketParticipantPermissionDetailsView</code>) consistent with the per-unit NLF structure.</li>
+        </ul>
+      </div>
+
+      <div class="mcard">
+        <h3>CutSheet<span class="tag">68 commits · 41 SQL</span></h3>
+        <p class="sub">Largest workstream · DB migration + cutover + fixes</p>
+        <ul>
+          <li>Wrote the full <b>CutSheet cutover</b> and the v1.0–v1.5 migration set; added missing indexes, FKs and constraints surfaced by parity audits.</li>
+          <li>Migrated <code>cs_getCutSheetItemsByFilter</code> for WHS and <b>fixed a 240× hot-path regression</b> (PointID index coverage + a UNION-ALL predicate-pushdown trap).</li>
+          <li>Reconciled the cutover against <b>3.03M legacy <code>CutSheetItemValue</code> rows</b>, catching an incomplete-migration gap before it shipped.</li>
+          <li>Resolved CutSheet/NLF permission-logic defects and dedupe/lifecycle-date issues across TEST/PROD.</li>
+        </ul>
+      </div>
+
+      <div class="mcard">
+        <h3>DispatchMatch (DM)<span class="tag">41 commits · 22 SQL</span></h3>
+        <p class="sub">AutoCalc engine + EFORd legacy wrapper</p>
+        <ul>
+          <li>Ported the <b>DM AutoCalc</b> procedures and iterated through several rounds of calc-correctness bug fixes.</li>
+          <li>Built the <b>EFORd / EFOR / EAF legacy wrapper</b>, working around the linked-server XML-param limitation (Msg 10312).</li>
+          <li>Moved the Outage / DispatchEvent <b>linked-server views</b> from BalanceAccount into DM and added the module's indexes &amp; FKs.</li>
+          <li>Resolved a duplicated-unit issue and wired the v1.1 migration-history changes into 0.Shared / 4.DM.</li>
+        </ul>
+      </div>
+
+      <div class="mcard">
+        <h3>CutSheet WCF API<span class="tag">14 commits</span></h3>
+        <p class="sub">Legacy .NET Framework / WCF service</p>
+        <ul>
+          <li>Adapted and re-packaged the legacy <b>CutSheet WCF API</b> (msbuild, not dotnet) to run against the migrated PowerOptix schema.</li>
+          <li>Added it to <code>constellation.yml</code> packaging and produced its <b>standalone deployment doc</b>.</li>
+          <li>Tuned <b>PROD configuration</b> and corrected the DB-script ordering for the API's deployment.</li>
+        </ul>
+      </div>
+
+      <div class="mcard">
+        <h3>ShoojuDataLoader<span class="tag">22 commits</span></h3>
+        <p class="sub">Time-series loader → Shooju</p>
+        <ul>
+          <li>Built the loader from a hosted <code>BackgroundService</code> and then <b>re-homed it into a standalone JobTask</b> project for cleaner scheduling.</li>
+          <li>Added a <b>health controller</b>, a dedicated tests project, and refreshed the Dapper dependency.</li>
+          <li>Fixed duplicated-unit handling and removed the <code>UseFake</code> snapshot-staleness path once real wiring was proven.</li>
+        </ul>
+      </div>
+
+      <div class="mcard">
+        <h3>OutageSubmit job<span class="tag">6 commits</span></h3>
+        <p class="sub">Scheduled wind-outage submission</p>
+        <ul>
+          <li>Stood up the OutageSubmit job from its <b>initial version</b>, porting the legacy ConstellationOutages wind-outage flow.</li>
+          <li>Added the <b>WindOutage submission + Email notification</b> services as composed, interface-backed components.</li>
+          <li>Investigated the PJM/eDart certificate + OpenAM auth path and the test-env blockers (PointHierarchy / config mismatches).</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ CHANNELS ============ -->
+  <section class="band">
+    <p class="grid-tag">Lift by kind of work</p>
+    <h2 class="sec">The same scale, five readings</h2>
+    <p class="lead">An estimated multiplier for each kind of work across these six modules, against a shared 1×–5× scale. The left edge is the pre-AI pace.</p>
+    <div class="chwrap">
+      <div class="chrow">
+        <span class="cn">Legacy research &amp; reverse-engineering<small>GenMgr · CutSheet WCF · OutageSubmit · eDart auth</small></span>
+        <div class="meter"><i style="--w:87.5%"></i></div>
+        <span class="cv">4.5×</span>
+      </div>
+      <div class="chrow">
+        <span class="cn">Database migration &amp; cutovers<small>schema transform · parity · indexes/FKs</small></span>
+        <div class="meter"><i style="--w:55%"></i></div>
+        <span class="cv">3.2×</span>
+      </div>
+      <div class="chrow">
+        <span class="cn">Deployment automation &amp; docs<small>packages · runbooks · migration ledger</small></span>
+        <div class="meter"><i style="--w:50%"></i></div>
+        <span class="cv">3.0×</span>
+      </div>
+      <div class="chrow">
+        <span class="cn">Feature &amp; API implementation<small>GenManager API/UI · WCF · loader/job services</small></span>
+        <div class="meter"><i style="--w:37.5%"></i></div>
+        <span class="cv">2.5×</span>
+      </div>
+      <div class="chrow">
+        <span class="cn">Testing &amp; parity verification<small>fakes/mocks · DEV rollback smoke-tests</small></span>
+        <div class="meter"><i style="--w:27.5%"></i></div>
+        <span class="cv">2.1×</span>
+      </div>
+      <div class="chaxis"><span>1×</span><span>2×</span><span>3×</span><span>4×</span><span>5×</span></div>
+    </div>
+  </section>
+
+  <!-- ============ BEFORE / AFTER TABLE ============ -->
+  <section class="band">
+    <p class="grid-tag">Before → after, by task</p>
+    <h2 class="sec">How the working time shifted</h2>
+    <p class="lead">Representative task types from these modules and how the time changed.</p>
+    <table>
+      <thead>
+        <tr><th style="width:36%">Task</th><th>Before AI</th><th>With AI</th><th style="width:13%">Reading</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Understand the legacy GenMgr / CutSheet WCF subsystem from source</td><td class="before">2–4 days of manual reading</td><td>A few hours of guided exploration</td><td class="gain">~4–5×</td></tr>
+        <tr><td>Compare legacy vs. PowerOptix data to validate a cutover</td><td class="before">Tool-switching, hand-written queries</td><td>Direct cross-database queries, inline</td><td class="gain">~3×</td></tr>
+        <tr><td>Mechanical refactor (locationId → PointID across a module)</td><td class="before">Slow, error-prone, easy to miss spots</td><td>Applied consistently, then verified</td><td class="gain">~3×</td></tr>
+        <tr><td>Author forward + rollback + cutover SQL for a version</td><td class="before">Manual, fiddly, rollback often skipped</td><td>Paired &amp; smoke-tested from a pattern</td><td class="gain">~3×</td></tr>
+        <tr><td>Assemble a TEST/PROD deployment package</td><td class="before">Manual, checklist-driven</td><td>Scripted from a runbook, repeatable</td><td class="gain">~3×</td></tr>
+        <tr><td>Build a feature (schema + API + UI)</td><td class="before">Baseline</td><td>Noticeably faster, still review-gated</td><td class="gain">~2–2.5×</td></tr>
+        <tr><td>Real-environment testing &amp; sign-off</td><td class="before">Baseline</td><td>Faster scaffolding, same external gates</td><td class="gain">~2×</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ MOVED / HELD ============ -->
+  <section class="band">
+    <p class="grid-tag">What moved, what didn't</p>
+    <div class="panels">
+      <div class="panel moved">
+        <h3>What moved the needle</h3>
+        <ul>
+          <li><b>Less context-switching.</b> Search, read, query both legacy and modern DBs, write code, and document — all in one place.</li>
+          <li><b>Bigger problems feel approachable.</b> Cross-database cutovers (CutSheet 3M rows, DM AutoCalc) that would previously have been scoped down.</li>
+          <li><b>Documentation as a byproduct.</b> Deployment docs, daily logs and durable rules get captured along the way, not deferred.</li>
+          <li><b>Fewer unknown-unknowns.</b> Up-front dependency &amp; cutover-impact analysis caught the DM→BA prerequisite and parity gaps before deploy.</li>
+          <li><b>Consistency.</b> The same permission model, rollback convention and migration ledger reused across NFL, CutSheet and DM.</li>
+        </ul>
+      </div>
+      <div class="panel held">
+        <h3>What held steady — the limits</h3>
+        <ul>
+          <li><b>Judgment stays human.</b> Architecture, trade-offs and "is this right?" remain a human call — everything generated is reviewed.</li>
+          <li><b>External gates own the tail.</b> Approvals, deploy windows, VPN/DB access and stakeholder sign-off don't speed up.</li>
+          <li><b>Verification is non-negotiable.</b> Faster output raises the stakes on parity testing; the saved time goes there.</li>
+          <li><b>Ramp-up cost.</b> Building the reference docs, automation and migration-ledger that produce these gains was itself an investment.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section class="band">
+    <p class="grid-tag">How this was measured</p>
+    <div class="method">
+      <p>As the team asked, this is a <b>rough estimate</b> — not a controlled A/B trial. A few things to keep in mind:</p>
+      <ul>
+        <li>The multipliers are <b>directional</b> — how long these tasks used to take vs. how they go now, grounded in author-filtered commit history.</li>
+        <li>The blended <b>~2.5×–3×</b> applies to hands-on engineering. Including non-codable work (access waits, approvals, deploy windows), real throughput is closer to <b>~2×</b>.</li>
+        <li>Commit counts are scoped to these six workstreams; overlapping counts (a commit touching two modules) are noted, not hidden.</li>
+        <li>The largest gains — reference docs, deployment automation, the migration ledger — are <b>one-time investments that keep paying off</b>, so the marginal lift grows over time.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    PERFORMANCE SELF-ASSESSMENT · PREPARED BY RUFAT ASGAROV · 18 JUN 2026<br>
+    SCOPED TO NFL · CUTSHEET · DISPATCHMATCH · CUTSHEETAPI · OUTAGESUBMIT · SHOOJULOADER · FIGURES ARE ROUGH ESTIMATES
+  </footer>
+
+</div>
+</body>
+</html>

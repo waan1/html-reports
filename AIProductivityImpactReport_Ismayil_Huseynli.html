@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Performance — with and without an AI coding agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E9ECE6;
+    --paper-2:#F2F4EF;
+    --ink:#11181A;
+    --ink-2:#3a4749;
+    --mute:#6a7672;
+    --teal-900:#102A30;
+    --teal-700:#1b454e;
+    --teal-500:#3a787e;
+    --amber:#d65d1a;
+    --amber-2:#ef8a3a;
+    --rule:#cdd3cc;
+    --tick:#b3bdb4;
+    --tick-d:rgba(255,255,255,.16);
+    --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+    --disp:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+    --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);font-size:16px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 26px}
+
+  /* ---- shared instrument language ---- */
+  .eyebrow{
+    font-family:var(--mono);font-size:11.5px;font-weight:600;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--teal-500);
+    display:flex;align-items:center;gap:12px;margin:0 0 16px;
+  }
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--rule)}
+  .eyebrow.on-dark{color:var(--amber-2)}
+  .eyebrow.on-dark::after{background:rgba(255,255,255,.18)}
+
+  /* axis + track: the core measurement device, reused everywhere */
+  .scalerow{display:grid;grid-template-columns:168px 1fr 64px;gap:18px;align-items:center}
+  .scale-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--mute);letter-spacing:.04em}
+  .scale-labels span{transform:translateX(-50%)}
+  .scale-labels span:first-child{transform:none}
+  .scale-labels span:last-child{transform:none}
+  .track{
+    position:relative;height:30px;border-radius:3px;
+    background:
+      repeating-linear-gradient(90deg,var(--tick) 0 1px,transparent 1px 25%),
+      var(--paper-2);
+    border:1px solid var(--rule);
+    border-left:2px solid var(--teal-500);
+    overflow:hidden;
+  }
+  .track.dark{
+    background:
+      repeating-linear-gradient(90deg,var(--tick-d) 0 1px,transparent 1px 25%),
+      rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.16);
+    border-left:2px solid var(--amber);
+  }
+  .fill{
+    position:absolute;left:0;top:0;bottom:0;width:var(--w);
+    background:linear-gradient(90deg,var(--amber) 0%,var(--amber-2) 100%);
+    border-right:2px solid #fff3;
+    animation:settle 1.05s cubic-bezier(.18,.7,.16,1) both;
+  }
+  .fill::after{ /* needle */
+    content:"";position:absolute;right:-1px;top:-4px;bottom:-4px;width:2px;
+    background:var(--ink);
+  }
+  .track.dark .fill::after{background:#fff}
+  @keyframes settle{from{width:0}to{width:var(--w)}}
+
+  /* ============ MASTHEAD ============ */
+  .mast{padding:54px 0 30px}
+  .mast .eyebrow{margin-bottom:22px}
+  .title{
+    font-family:var(--disp);font-weight:700;font-size:clamp(30px,5.4vw,52px);
+    line-height:1.04;letter-spacing:-.02em;margin:0 0 20px;max-width:16ch;
+  }
+  .title em{font-style:normal;color:var(--amber)}
+  .lede{font-size:18px;line-height:1.55;color:var(--ink-2);max-width:62ch;margin:0}
+  .meta{
+    margin-top:28px;display:flex;flex-wrap:wrap;gap:0;
+    font-family:var(--mono);font-size:12px;border-top:1px solid var(--rule);
+  }
+  .meta div{padding:14px 22px 0 0;margin-right:22px;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none}
+  .meta b{display:block;color:var(--mute);font-weight:500;letter-spacing:.06em;font-size:10.5px;text-transform:uppercase;margin-bottom:3px}
+  .meta span{color:var(--ink);font-weight:500}
+
+  /* ============ HERO INSTRUMENT (dark band) ============ */
+  .gauge-band{background:var(--teal-900);color:var(--paper);margin-top:18px}
+  .gauge{padding:46px 0 50px;display:grid;grid-template-columns:300px 1fr;gap:46px;align-items:center}
+  .readout .label{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber-2);margin:0 0 6px}
+  .readout .big{font-family:var(--disp);font-weight:700;font-size:108px;line-height:.9;letter-spacing:-.03em;color:#fff}
+  .readout .big span{font-size:48px;color:var(--amber)}
+  .readout .delta{
+    display:inline-block;margin-top:14px;font-family:var(--mono);font-size:13px;font-weight:600;
+    color:var(--teal-900);background:var(--amber);padding:5px 12px;border-radius:3px;letter-spacing:.03em;
+  }
+  .gauge-right .gtrack{margin:6px 0 4px}
+  .gauge-right .scale-labels{color:rgba(255,255,255,.5);margin-top:9px}
+  .gauge .annot{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.65);margin-bottom:10px}
+  .gauge .annot .a-aft{color:var(--amber-2)}
+  .gauge p.read-note{margin:22px 0 0;color:rgba(238,242,236,.8);font-size:14.5px;line-height:1.6;max-width:60ch}
+  .gauge p.read-note b{color:#fff;font-weight:600}
+
+  section.band{padding:50px 0}
+  .lead{font-size:16px;color:var(--ink-2);max-width:64ch;margin:-6px 0 30px}
+
+  /* ============ SPEC SHEET (metrics) ============ */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+  .tile{background:var(--paper-2);padding:20px 18px 18px;position:relative}
+  .tile::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;background:var(--teal-500)}
+  .tile .v{font-family:var(--mono);font-weight:600;font-size:30px;letter-spacing:-.02em;color:var(--ink);line-height:1}
+  .tile .v u{text-decoration:none;font-size:15px;color:var(--teal-500)}
+  .tile .k{font-size:12.5px;color:var(--mute);margin-top:9px;line-height:1.4}
+
+  /* ============ CHANNELS (the signature scale) ============ */
+  .channels{background:var(--paper-2);border:1px solid var(--rule);border-radius:8px;padding:26px 28px 30px}
+  .axisrow{margin-bottom:18px}
+  .axisrow .cap{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.04em}
+  .chan{margin-top:16px}
+  .chan .cn{font-family:var(--sans);font-weight:600;font-size:14.5px}
+  .chan .cv{font-family:var(--mono);font-weight:600;font-size:17px;color:var(--amber);text-align:right}
+  .chan:nth-of-type(1) .fill{animation-delay:.05s}
+  .chan:nth-of-type(2) .fill{animation-delay:.14s}
+  .chan:nth-of-type(3) .fill{animation-delay:.23s}
+  .chan:nth-of-type(4) .fill{animation-delay:.32s}
+  .chan:nth-of-type(5) .fill{animation-delay:.41s}
+  .footaxis{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:20px;padding-top:14px;border-top:1px dashed var(--rule);letter-spacing:.02em}
+
+  /* ============ EVIDENCE ============ */
+  .ev{border-top:1px solid var(--rule);padding:26px 0}
+  .ev:first-of-type{border-top:none}
+  .ev-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  .ev-rank{font-family:var(--mono);font-size:12px;color:var(--teal-500);font-weight:600;letter-spacing:.06em}
+  .ev-name{font-family:var(--disp);font-weight:600;font-size:21px;letter-spacing:-.01em;margin:0;flex:1;min-width:200px}
+  .ev-read{font-family:var(--mono);font-weight:600;font-size:15px;color:#fff;background:var(--amber);padding:4px 11px;border-radius:3px;white-space:nowrap}
+  .ev .why{font-style:italic;color:var(--mute);font-size:14.5px;margin:10px 0 14px;max-width:74ch}
+  .ev ul{margin:0;padding-left:0;list-style:none}
+  .ev li{position:relative;padding-left:24px;margin:9px 0;font-size:14.8px;color:var(--ink-2);max-width:90ch}
+  .ev li::before{content:"›";position:absolute;left:4px;top:-1px;color:var(--amber);font-weight:700;font-family:var(--mono)}
+  .ev li b{color:var(--ink);font-weight:600}
+
+  /* ============ TABLE ============ */
+  table{width:100%;border-collapse:collapse;font-size:14px;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+  thead th{background:var(--teal-900);color:var(--paper);text-align:left;padding:13px 15px;font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+  tbody td{padding:13px 15px;border-top:1px solid var(--rule);vertical-align:top;background:var(--paper-2)}
+  tbody tr:nth-child(odd) td{background:var(--paper)}
+  td.before{color:var(--mute)}
+  td.gain{font-family:var(--mono);font-weight:600;color:var(--amber);white-space:nowrap}
+
+  /* ============ PANELS ============ */
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .panel{background:var(--paper-2);border:1px solid var(--rule);border-radius:8px;padding:24px 26px}
+  .panel.moved{border-top:3px solid var(--amber)}
+  .panel.held{border-top:3px solid var(--teal-500)}
+  .panel h3{font-family:var(--disp);font-weight:600;font-size:16px;margin:0 0 14px}
+  .panel ul{margin:0;padding-left:0;list-style:none}
+  .panel li{position:relative;padding-left:22px;margin:11px 0;font-size:14.3px;color:var(--ink-2)}
+  .panel li::before{content:"";position:absolute;left:2px;top:9px;width:8px;height:8px;border-radius:50%}
+  .panel.moved li::before{background:var(--amber)}
+  .panel.held li::before{background:var(--teal-500)}
+  .panel li b{color:var(--ink);font-weight:600}
+
+  /* ============ METHOD ============ */
+  .method{background:var(--teal-900);color:var(--paper);border-radius:8px;padding:30px 32px}
+  .method .eyebrow{margin-bottom:14px}
+  .method p{margin:0 0 4px;font-size:15px;color:rgba(238,242,236,.92)}
+  .method ul{margin:14px 0 0;padding-left:0;list-style:none}
+  .method li{position:relative;padding-left:24px;margin:11px 0;font-size:14.3px;color:rgba(238,242,236,.85)}
+  .method li::before{content:"±";position:absolute;left:2px;font-family:var(--mono);color:var(--amber-2);font-weight:600}
+  .method li b{color:#fff;font-weight:600}
+
+  footer{padding:30px 0 70px;color:var(--mute);font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-align:center;line-height:1.7}
+
+  :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+  @media (max-width:780px){
+    .gauge{grid-template-columns:1fr;gap:30px}
+    .readout .big{font-size:84px}
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .scalerow{grid-template-columns:96px 1fr 48px;gap:10px}
+    .panels{grid-template-columns:1fr}
+    .meta div{border-right:none;padding-right:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .fill{animation:none}
+  }
+  @media print{
+    body{background:#fff}
+    .gauge-band,.method,thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .fill{animation:none}
+    .channels,.panel,.tile,table{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ MASTHEAD ============ -->
+<div class="wrap">
+  <header class="mast">
+    <p class="eyebrow">Engineering productivity · Self-assessment</p>
+    <h1 class="title">My performance, <em>with and without</em> an AI coding agent.</h1>
+    <p class="lede">A personal, evidence-backed reading of how an AI agent — wired into my terminal, my codebase, and our live databases — changed my throughput, reach, and quality across seven months of a large legacy-to-modern platform migration. Every figure below is calibrated against one baseline: how I worked before.</p>
+    <div class="meta">
+      <div><b>Prepared by</b><span>Ismayil Huseynli</span></div>
+      <div><b>Date</b><span>18 Jun 2026</span></div>
+      <div><b>Period</b><span>Nov 2025 – Jun 2026</span></div>
+      <div><b>Basis</b><span>~85 logged working days</span></div>
+    </div>
+  </header>
+</div>
+
+<!-- ============ HERO INSTRUMENT ============ -->
+<div class="gauge-band">
+  <div class="wrap">
+    <div class="gauge">
+      <div class="readout">
+        <p class="label">Overall reading</p>
+        <div class="big">≈2.5<span>×</span></div>
+        <span class="delta">+150% hands-on throughput</span>
+      </div>
+      <div class="gauge-right">
+        <p class="eyebrow on-dark">The reading</p>
+        <div class="annot">
+          <span>◂ Before AI · datum 1.0×</span>
+          <span class="a-aft">With AI · 2.5× ▸</span>
+        </div>
+        <div class="track dark gtrack" style="height:38px">
+          <div class="fill" style="--w:37.5%;animation-delay:.2s"></div>
+        </div>
+        <div class="scale-labels"><span>1×</span><span>2×</span><span>3×</span><span>4×</span><span>5×</span></div>
+        <p class="read-note">With the agent, my hands-on engineering moves at roughly <b>2.5×–3×</b> my old pace. Counting the work AI can't touch — meetings, approvals, infrastructure waits — all-in delivery still lands near <b>2×</b>. The lift is uneven: largest in research and investigation, smallest where external gates set the tempo. This is my honest estimate, as the team asked — directional, not a controlled trial.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ SPEC SHEET ============ -->
+  <section class="band">
+    <p class="eyebrow">What the reading is drawn from</p>
+    <p class="lead">The body of shipped, verified work this estimate sits on top of — measured over the period, not projected.</p>
+    <div class="tiles">
+      <div class="tile"><div class="v">~270</div><div class="k">Commits across the platform &amp; project repositories</div></div>
+      <div class="tile"><div class="v">~85<u> days</u></div><div class="k">Working days with structured written logs</div></div>
+      <div class="tile"><div class="v">8</div><div class="k">Feature modules migrated or in flight</div></div>
+      <div class="tile"><div class="v">300<u>+</u></div><div class="k">SQL migration / transform / rollback scripts</div></div>
+      <div class="tile"><div class="v">500<u>+</u></div><div class="k">Design, plan &amp; review documents authored</div></div>
+      <div class="tile"><div class="v">1,124</div><div class="k">DB tables auto-documented (+867 stored procedures)</div></div>
+      <div class="tile"><div class="v">7.7<u>M</u></div><div class="k">Rows migrated &amp; validated in one pipeline run</div></div>
+      <div class="tile"><div class="v">~800<u>×</u></div><div class="k">Context-loading efficiency from the AI doc set</div></div>
+    </div>
+  </section>
+
+  <!-- ============ CHANNELS / SIGNATURE SCALE ============ -->
+  <section class="band">
+    <p class="eyebrow">Lift by channel</p>
+    <p class="lead">The same instrument, five readings. Each bar plots my estimated multiplier for that kind of work against the shared 1×–5× scale — the datum line on the left is my pre-AI pace.</p>
+    <div class="channels">
+      <div class="scalerow axisrow">
+        <span class="cap">channel</span>
+        <div class="scale-labels"><span>1×</span><span>2×</span><span>3×</span><span>4×</span><span>5×</span></div>
+        <span class="cap" style="text-align:right">read</span>
+      </div>
+
+      <div class="scalerow chan">
+        <span class="cn">Research &amp; discovery</span>
+        <div class="track"><div class="fill" style="--w:87.5%"></div></div>
+        <span class="cv">4.5×</span>
+      </div>
+      <div class="scalerow chan">
+        <span class="cn">Automation &amp; deploy docs</span>
+        <div class="track"><div class="fill" style="--w:55%"></div></div>
+        <span class="cv">3.2×</span>
+      </div>
+      <div class="scalerow chan">
+        <span class="cn">Direct database work</span>
+        <div class="track"><div class="fill" style="--w:50%"></div></div>
+        <span class="cv">3.0×</span>
+      </div>
+      <div class="scalerow chan">
+        <span class="cn">Implementation velocity</span>
+        <div class="track"><div class="fill" style="--w:37.5%"></div></div>
+        <span class="cv">2.5×</span>
+      </div>
+      <div class="scalerow chan">
+        <span class="cn">Testing &amp; verification</span>
+        <div class="track"><div class="fill" style="--w:27.5%"></div></div>
+        <span class="cv">2.1×</span>
+      </div>
+
+      <p class="footaxis">Datum 1.0× = my pre-AI pace · readings are subjective estimates · scale ceiling fixed at 5× for comparison</p>
+    </div>
+  </section>
+
+  <!-- ============ EVIDENCE ============ -->
+  <section class="band">
+    <p class="eyebrow">Where the lift comes from</p>
+    <p class="lead">Each channel, paired with the concrete work from the period that backs the number.</p>
+
+    <div class="ev">
+      <div class="ev-head">
+        <span class="ev-rank">CH·01</span>
+        <h3 class="ev-name">Research &amp; discovery</h3>
+        <span class="ev-read">4.5×</span>
+      </div>
+      <p class="why">The biggest gain. Understanding an unfamiliar, sparsely-documented legacy system used to mean days of manual reading. Now it's hours.</p>
+      <ul>
+        <li>Reverse-engineered an undocumented legacy integration end-to-end from source — correcting a long-held misconception about how it worked — and isolated every side-effect it produced, entirely from code evidence.</li>
+        <li>Decoded a legacy credential-encryption scheme (mixed AES &amp; 3DES with versioned key prefixes) to understand how secrets were stored and read at runtime — work that previously meant hand-tracing several repositories.</li>
+        <li>Built a <b>cross-repository knowledge base</b> mapping legacy tables to their modern equivalents, undocumented behaviors, and gotchas — captured as reusable lessons instead of re-learned each time.</li>
+        <li>Traced data lineage across <b>15+ upstream systems</b> feeding a single module, surfacing hidden dependencies and integration gaps before they became deployment blockers.</li>
+        <li>Diagnosed cross-module deployment prerequisites ahead of rollout — preventing sequence errors that only show up in a failed deploy.</li>
+      </ul>
+    </div>
+
+    <div class="ev">
+      <div class="ev-head">
+        <span class="ev-rank">CH·02</span>
+        <h3 class="ev-name">Automation, documentation &amp; deployment packaging</h3>
+        <span class="ev-read">3.2×</span>
+      </div>
+      <p class="why">Repetitive, error-prone assembly — generating docs, building release packages, producing deployment instructions — is now scripted and repeatable.</p>
+      <ul>
+        <li><b>Auto-generated database documentation</b>: ~53,000 lines covering 1,124 tables, 867 stored procedures, and 277 functions — regenerated from source in about 60 seconds, refreshed whenever the schema changes.</li>
+        <li>Built a <b>markdown-to-PDF pipeline</b> that turns plain deployment notes into formatted, environment-filtered release instructions automatically.</li>
+        <li>Assembled repeatable <b>TEST/PROD deployment packages</b> (app + server + database bundles + a combined instruction document) from a documented runbook, with environment-agnostic key mapping so the same artifacts deploy cleanly to Dev, Test, and Prod.</li>
+        <li>Standardized a <b>rollback-safe convention</b> — every forward change ships with a tested reverse script — turning an anxious manual step into a routine one.</li>
+        <li>Reused proven patterns across <b>8 modules</b> instead of re-solving the same problems, with environment detection baked into the scripts.</li>
+      </ul>
+    </div>
+
+    <div class="ev">
+      <div class="ev-head">
+        <span class="ev-rank">CH·03</span>
+        <h3 class="ev-name">Direct database access</h3>
+        <span class="ev-read">3.0×</span>
+      </div>
+      <p class="why">Letting the agent query live legacy and modern databases directly collapses the investigate → compare → validate loop.</p>
+      <ul>
+        <li>On-demand queries against <b>live legacy production/test servers and modern dev/test databases</b> — schema introspection, row-count validation, data-quality checks in seconds, with no tool-switching.</li>
+        <li>Stood up <b>linked-server / cross-database queries</b> to compare legacy and modern data side-by-side — the core verification step of any migration.</li>
+        <li>Migrated and reconciled <b>millions of rows</b> with measured accuracy (one full migration validated at 99.995% mapped, the remainder explained and documented).</li>
+        <li>Developed and retrofitted <b>dozens of stored procedures</b> with a consistent permission model, and seeded realistic mock data so features could be tested without touching production.</li>
+        <li>Introspected unfamiliar schemas directly to catch key-type and naming mismatches <b>before</b> writing transformation code — avoiding rework.</li>
+      </ul>
+    </div>
+
+    <div class="ev">
+      <div class="ev-head">
+        <span class="ev-rank">CH·04</span>
+        <h3 class="ev-name">Implementation velocity</h3>
+        <span class="ev-read">2.5×</span>
+      </div>
+      <p class="why">Writing the actual code is meaningfully faster — though still bounded by review and the design decisions that stay mine.</p>
+      <ul>
+        <li>Delivered modules spanning <b>30+ tables, 15+ stored procedures, and full read/write API layers</b> each, with thousands of individual schema and logic transformations per module.</li>
+        <li>Ported complex calculation logic across many entity types, replacing dozens of hard-coded identifiers with dynamic lookups — large, tedious, risky refactors by hand.</li>
+        <li>Shipped features in <b>incremental, independently testable, rollback-safe rounds</b> — progressive delivery instead of big-bang releases.</li>
+        <li>Built multi-step integrations (ingestion → staging → merge; auth → submission → audit → file fan-out) as composed, interface-backed components.</li>
+        <li>Held a steady ~270-commit cadence while keeping a full written trail of decisions.</li>
+      </ul>
+    </div>
+
+    <div class="ev">
+      <div class="ev-head">
+        <span class="ev-rank">CH·05</span>
+        <h3 class="ev-name">Testing &amp; verification</h3>
+        <span class="ev-read">2.1×</span>
+      </div>
+      <p class="why">The most modest reading — real-environment testing, sign-offs, and deploy windows still set the tempo — but AI removes most scaffolding friction.</p>
+      <ul>
+        <li>Built <b>fakes, mocks, and diagnostic endpoints</b> so risky external integrations (certificate-based mutual-TLS, token SSO) could be exercised safely, with a probe that proves a credential actually works rather than merely parses.</li>
+        <li>Ran <b>end-to-end smoke tests</b> across environments — including a real third-party submission that wrote 1,000+ audit rows and fanned files to a shared location, re-verified non-regressive after cleanup.</li>
+        <li>Stood up local mail/data capture harnesses to validate notifications and payloads with no external side-effects.</li>
+        <li>Ran repeated <b>code-vs-plan and code-vs-schema cross-checks</b> — dozens of findings caught and fixed pre-deployment.</li>
+        <li>Validated full deployment pipelines on clean databases to prove repeatability before promoting to shared environments.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ BEFORE / AFTER TABLE ============ -->
+  <section class="band">
+    <p class="eyebrow">Before → after, by task</p>
+    <p class="lead">Representative task types and how the working time shifted, in my experience.</p>
+    <table>
+      <thead>
+        <tr><th style="width:34%">Task</th><th>Before AI</th><th>With AI</th><th style="width:14%">Reading</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Understand an unfamiliar legacy subsystem from source</td><td class="before">2–4 days of manual reading</td><td>A few hours of guided exploration</td><td class="gain">~4–5×</td></tr>
+        <tr><td>Document a large database schema for reference</td><td class="before">Weeks; rarely done, quickly stale</td><td>~60 seconds, auto-regenerated on change</td><td class="gain">10×+</td></tr>
+        <tr><td>Compare legacy vs. modern data to validate a migration</td><td class="before">Tool-switching, hand-written queries</td><td>Direct cross-database queries, inline</td><td class="gain">~3×</td></tr>
+        <tr><td>Large mechanical refactor (key-type / ID changes)</td><td class="before">Slow, error-prone, easy to miss spots</td><td>Applied consistently, then verified</td><td class="gain">~3×</td></tr>
+        <tr><td>Assemble a TEST/PROD deployment package</td><td class="before">Manual, checklist-driven, fiddly</td><td>Scripted from a runbook, repeatable</td><td class="gain">~3×</td></tr>
+        <tr><td>Build a feature (schema + API + tests)</td><td class="before">Baseline</td><td>Noticeably faster, still review-gated</td><td class="gain">~2–2.5×</td></tr>
+        <tr><td>Real-environment testing &amp; sign-off</td><td class="before">Baseline</td><td>Faster scaffolding, same external gates</td><td class="gain">~2×</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ WORKFLOW ============ -->
+  <section class="band">
+    <p class="eyebrow">What moved, what didn't</p>
+    <div class="panels">
+      <div class="panel moved">
+        <h3>What moved the needle</h3>
+        <ul>
+          <li><b>Less context-switching.</b> Search, read, query the database, write code, and document all happen in one place.</li>
+          <li><b>Documentation as a byproduct.</b> Decisions, lessons, and daily logs get captured as I go — not deferred and forgotten.</li>
+          <li><b>Bigger problems feel approachable.</b> I take on cross-repository, cross-database investigations I'd previously have scoped down or avoided.</li>
+          <li><b>Fewer unknown-unknowns.</b> Dependency and impact analysis up front means fewer surprises at deploy time.</li>
+          <li><b>Consistency.</b> Patterns are reused across modules instead of reinvented, so quality is more uniform.</li>
+        </ul>
+      </div>
+      <div class="panel held">
+        <h3>What held steady — the limits</h3>
+        <ul>
+          <li><b>Judgment is still mine.</b> Architecture, trade-offs, and "is this right?" stay human — and I review everything generated.</li>
+          <li><b>External gates own the tail.</b> Approvals, deploy windows, infrastructure access, and stakeholder decisions don't speed up.</li>
+          <li><b>Verification is non-negotiable.</b> Faster output raises the stakes on testing; I spend the saved time there.</li>
+          <li><b>Ramp-up cost.</b> Building the documentation and automation that produce these gains was itself an investment.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section class="band">
+    <div class="method">
+      <p class="eyebrow on-dark">How this was measured</p>
+      <p>As the team asked, this is my <b>personal impression with a rough estimate</b> — not a controlled A/B trial. A few things to keep in mind when reading the numbers:</p>
+      <ul>
+        <li>The multipliers are <b>directional</b> — comparing how long these tasks used to take me against how they go now, grounded in commit history and ~85 days of daily logs.</li>
+        <li>The blended <b>~2.5×–3×</b> applies to hands-on engineering. Including non-codable work, real delivery throughput is closer to <b>~2×</b>.</li>
+        <li>Output volume isn't value — more commits and docs only count because they shipped working, verified features. I've weighted by outcome, not raw activity.</li>
+        <li>The largest gains (the documentation and automation systems) are <b>one-time investments that keep paying off</b>, so the marginal lift grows over time rather than staying constant.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    PERSONAL PERFORMANCE SELF-ASSESSMENT · PREPARED BY ISMAYIL HUSEYNLI · 18 JUN 2026<br>
+    FIGURES ARE SUBJECTIVE ESTIMATES PROVIDED AT THE TEAM'S REQUEST
+  </footer>
+
+</div>
+</body>
+</html>
